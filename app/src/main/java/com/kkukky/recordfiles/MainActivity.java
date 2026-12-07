@@ -1,6 +1,7 @@
 package com.kkukky.recordfiles;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -25,6 +26,11 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.Scope;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -35,6 +41,12 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.nio.charset.Charset;
 
 /**
@@ -119,6 +131,212 @@ public class MainActivity extends Activity {
         posMs = 0;
         durMs = 0;
         playerPath = "";
+    }
+
+
+    // ---------- 구글 드라이브 백업 ----------
+    private static final int RC_AUTH = 9001;
+    private static final String DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+    private static final String DRIVE_ROOT = "녹음파일정리";
+    private volatile boolean dRunning = false;
+    private volatile int dTotal = 0, dDone = 0, dFail = 0;
+    private volatile String dMsg = "", dErr = "";
+    private String pendingJson = "";
+
+    private SharedPreferences sp() {
+        return getSharedPreferences("prefs", Context.MODE_PRIVATE);
+    }
+
+    private void startBackup(String json) {
+        if (dRunning) return;
+        dRunning = true;
+        dTotal = 0;
+        dDone = 0;
+        dFail = 0;
+        dErr = "";
+        dMsg = "구글 계정 확인 중…";
+        pendingJson = json;
+        try {
+            AuthorizationRequest req = AuthorizationRequest.builder()
+                    .setRequestedScopes(Collections.singletonList(new Scope(DRIVE_SCOPE))).build();
+            Identity.getAuthorizationClient(this).authorize(req)
+                    .addOnSuccessListener(r -> {
+                        if (r.hasResolution()) {
+                            try {
+                                PendingIntent pi = r.getPendingIntent();
+                                startIntentSenderForResult(pi.getIntentSender(), RC_AUTH, null, 0, 0, 0);
+                            } catch (Exception e) {
+                                failBackup("로그인 창을 열 수 없어요: " + e.getMessage());
+                            }
+                        } else {
+                            runUpload(r.getAccessToken(), pendingJson);
+                        }
+                    })
+                    .addOnFailureListener(e -> failBackup("구글 로그인 실패: " + e.getMessage()));
+        } catch (Exception e) {
+            failBackup("구글 로그인 실패: " + e.getMessage());
+        }
+    }
+
+    private void failBackup(String m) {
+        dErr = m;
+        dMsg = "";
+        dRunning = false;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == RC_AUTH) {
+            if (resultCode != RESULT_OK || data == null) {
+                failBackup("구글 로그인을 취소했어요");
+                return;
+            }
+            try {
+                AuthorizationResult r = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                runUpload(r.getAccessToken(), pendingJson);
+            } catch (Exception e) {
+                failBackup("구글 로그인 실패: " + e.getMessage());
+            }
+        }
+    }
+
+    private String http(String method, String url, String token, String body) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setRequestMethod(method);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(60000);
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            OutputStream o = c.getOutputStream();
+            o.write(body.getBytes(Charset.forName("UTF-8")));
+            o.close();
+        }
+        int code = c.getResponseCode();
+        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        String res = "";
+        if (in != null) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            res = new String(bo.toByteArray(), Charset.forName("UTF-8"));
+        }
+        if (code >= 400) throw new IOException("드라이브 오류 " + code + " " + (res.length() > 120 ? res.substring(0, 120) : res));
+        return res;
+    }
+
+    private String findId(String token, String name, String parent, boolean folder) throws Exception {
+        String q = "name='" + name.replace("\\", "\\\\").replace("'", "\\'") + "' and trashed=false"
+                + (folder ? " and mimeType='application/vnd.google-apps.folder'" : "")
+                + (parent != null ? " and '" + parent + "' in parents" : " and 'root' in parents");
+        String res = http("GET", "https://www.googleapis.com/drive/v3/files?fields=files(id)&pageSize=1&q="
+                + URLEncoder.encode(q, "UTF-8"), token, null);
+        JSONArray a = new JSONObject(res).getJSONArray("files");
+        return a.length() > 0 ? a.getJSONObject(0).getString("id") : null;
+    }
+
+    private String ensureFolder(String token, String name, String parent, Map<String, String> cache, String key) throws Exception {
+        String c = cache.get(key);
+        if (c != null) return c;
+        String id = findId(token, name, parent, true);
+        if (id == null) {
+            JSONObject m = new JSONObject();
+            m.put("name", name);
+            m.put("mimeType", "application/vnd.google-apps.folder");
+            if (parent != null) m.put("parents", new JSONArray().put(parent));
+            id = new JSONObject(http("POST", "https://www.googleapis.com/drive/v3/files?fields=id", token, m.toString())).getString("id");
+        }
+        cache.put(key, id);
+        return id;
+    }
+
+    private String uploadFile(String token, File f, String parent) throws Exception {
+        JSONObject m = new JSONObject();
+        m.put("name", f.getName());
+        m.put("parents", new JSONArray().put(parent));
+        HttpURLConnection c = (HttpURLConnection) new URL(
+                "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id").openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        c.setDoOutput(true);
+        OutputStream o = c.getOutputStream();
+        o.write(m.toString().getBytes(Charset.forName("UTF-8")));
+        o.close();
+        if (c.getResponseCode() >= 400) throw new IOException("업로드 시작 실패 " + c.getResponseCode());
+        String loc = c.getHeaderField("Location");
+        if (loc == null) throw new IOException("업로드 주소가 없어요");
+        HttpURLConnection u = (HttpURLConnection) new URL(loc).openConnection();
+        u.setRequestMethod("PUT");
+        u.setDoOutput(true);
+        u.setFixedLengthStreamingMode(f.length());
+        u.setConnectTimeout(20000);
+        u.setReadTimeout(120000);
+        OutputStream out = u.getOutputStream();
+        InputStream in = new FileInputStream(f);
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        out.close();
+        int code = u.getResponseCode();
+        InputStream ri = code >= 400 ? u.getErrorStream() : u.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        if (ri != null) {
+            byte[] b2 = new byte[4096];
+            int k;
+            while ((k = ri.read(b2)) > 0) bo.write(b2, 0, k);
+            ri.close();
+        }
+        if (code >= 400) throw new IOException("업로드 실패 " + code);
+        return new JSONObject(new String(bo.toByteArray(), Charset.forName("UTF-8"))).getString("id");
+    }
+
+    private void runUpload(final String token, final String json) {
+        dMsg = "드라이브 폴더 준비 중…";
+        new Thread(() -> {
+            try {
+                JSONArray items = new JSONArray(json);
+                dTotal = items.length();
+                Map<String, String> cache = new HashMap<>();
+                String root = ensureFolder(token, DRIVE_ROOT, null, cache, "");
+                sp().edit().putString("driveFolder", root).apply();
+                JSONObject done = new JSONObject(sp().getString("drive", "{}"));
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject it = items.getJSONObject(i);
+                    File f = new File(it.getString("p"));
+                    String rel = it.optString("rel", "");
+                    dMsg = f.getName();
+                    try {
+                        if (!f.exists()) throw new IOException("파일이 없어요");
+                        String parent = root, key = "";
+                        if (rel.length() > 0) {
+                            for (String part : rel.split("/")) {
+                                if (part.isEmpty()) continue;
+                                key = key + "/" + part;
+                                parent = ensureFolder(token, part, parent, cache, key);
+                            }
+                        }
+                        String id = findId(token, f.getName(), parent, false);
+                        if (id == null) id = uploadFile(token, f, parent);
+                        done.put(f.getName(), id);
+                        sp().edit().putString("drive", done.toString()).apply();
+                    } catch (Exception e) {
+                        dFail++;
+                        dErr = f.getName() + " : " + e.getMessage();
+                    }
+                    dDone = i + 1;
+                }
+                dMsg = "";
+            } catch (Exception e) {
+                dErr = String.valueOf(e.getMessage());
+            }
+            dRunning = false;
+        }).start();
     }
 
     private File uniqueFile(File f) {
@@ -340,6 +558,41 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                 }
             }).start();
+        }
+
+
+        @JavascriptInterface
+        public void driveBackup(String json) {
+            runOnUiThread(() -> startBackup(json));
+        }
+
+        @JavascriptInterface
+        public String driveState() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("running", dRunning);
+                o.put("total", dTotal);
+                o.put("done", dDone);
+                o.put("fail", dFail);
+                o.put("msg", dMsg);
+                o.put("err", dErr);
+                return o.toString();
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
+
+        @JavascriptInterface
+        public void openDriveFolder() {
+            String id = sp().getString("driveFolder", "");
+            if (id.isEmpty()) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://drive.google.com/drive/folders/" + id)));
+                } catch (Exception ignored) {
+                }
+            });
         }
 
         @JavascriptInterface
