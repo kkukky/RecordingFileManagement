@@ -46,7 +46,7 @@ h2{margin:0 0 8px;font-size:16px;line-height:1.5;font-weight:700}
 .fl.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .dot{width:6px;height:6px;border-radius:3px;display:inline-block}
 .dh{margin:6px 0 -4px;font-size:13px;font-weight:700;color:var(--mut)}
-.fr{display:flex;gap:12px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.fr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;gap:12px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px}
 .fr.sel{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
 .ico{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .rc{min-width:0;flex:1}
@@ -95,6 +95,9 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:8px 0 0}
 #selbar{background:#fff;border-top:1px solid var(--line);padding:10px 14px}
 #selbar .t{font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
 #selbar .t button{border:0;background:none;color:var(--teal);font-weight:700;font-size:13px;min-height:32px}
+#modal{position:fixed;inset:0;background:rgba(28,33,31,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+#modal .box{background:#fff;border-radius:20px 20px 0 0;padding:22px 20px 24px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px}
+.btn.d{background:#B3261E;color:#fff;min-height:54px;border-radius:16px}
 #busy{position:fixed;inset:0;background:rgba(245,246,242,.85);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;z-index:9}
 </style>
 </head>
@@ -105,6 +108,7 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:8px 0 0}
   <nav id="nav"></nav>
 </div>
 <div id="busy" style="display:none"></div>
+<div id="modal" style="display:none"></div>
 <script>
 (function(){
 'use strict';
@@ -145,7 +149,7 @@ function rel(p){return p.indexOf(S.root+'/')===0?p.slice(S.root.length+1):p;}
 function dirOf(p){return p.slice(0,p.lastIndexOf('/'));}
 
 var S={root:'',set:null,meta:getJ('meta',{}),hist:getJ('hist',[]),items:[],access:true,loaded:false,
- view:{n:'home'},stack:[],filter:'all',sel:false,selected:{},shown:40,dur:{},asked:{},ver:{name:'',code:''},off:{},edit:'',clamp:true,busy:'',drag:false,text:{},drive:getJ('drive',{}),sort:getJ('csort','recent'),ds:{running:false,total:0,done:0,fail:0,msg:'',err:''}};
+ view:{n:'home'},stack:[],filter:'all',sel:false,selected:{},shown:40,dur:{},asked:{},ver:{name:'',code:''},off:{},edit:'',clamp:true,busy:'',drag:false,text:{},drive:getJ('drive',{}),sort:getJ('csort','recent'),lpAt:0,confirm:null,ds:{running:false,total:0,done:0,fail:0,msg:'',err:''}};
 S.set=Object.assign({recurse:true,byCat:true,byPerson:true,pairRename:true,orphanFolder:false},getJ('settings',{}));
 var poller=null;
 
@@ -256,7 +260,7 @@ function fileRow(it,opts){
  var selOn=S.sel&&S.selected[it.key];
  var head=S.sel?'<input type="checkbox" '+(selOn?'checked':'')+' data-a="selrow" data-k="'+esc(it.key)+'" aria-label="선택" style="width:22px;height:22px;accent-color:var(--teal);margin:11px 0 0">':'';
  var title=opts.person?hm(it.when):esc(it.base);
- return '<div class="fr'+(selOn?' sel':'')+'">'+head+'<span class="ico" style="background:'+ibg+';color:'+ifg+'">'+ic(icon,22)+'</span><div class="rc"><a class="nm" data-a="detail" data-k="'+esc(it.key)+'">'+esc(opts.person?(dayLabel(it.when)+' '+hm(it.when)):it.base)+'</a><div class="meta">'+(opts.person?(it.audio?'<span data-dur="'+esc(it.audio.path)+'">'+(d?fmtDur(d):'')+'</span>':'텍스트만 남아 있음'):meta)+'</div><div class="bd">'+badges(it)+tag+'</div>'+q+'</div></div>';
+ return '<div class="fr'+(selOn?' sel':'')+'" data-row="'+esc(it.key)+'">'+head+'<span class="ico" style="background:'+ibg+';color:'+ifg+'">'+ic(icon,22)+'</span><div class="rc"><a class="nm" data-a="detail" data-k="'+esc(it.key)+'">'+esc(opts.person?(dayLabel(it.when)+' '+hm(it.when)):it.base)+'</a><div class="meta">'+(opts.person?(it.audio?'<span data-dur="'+esc(it.audio.path)+'">'+(d?fmtDur(d):'')+'</span>':'텍스트만 남아 있음'):meta)+'</div><div class="bd">'+badges(it)+tag+'</div>'+q+'</div></div>';
 }
 function backHd(title,sub){return '<header class="hd"><button class="back" data-a="back" aria-label="뒤로">'+ic('back',24,'#1C211F',2)+'</button><div><h1 style="font-size:21px">'+esc(title)+'</h1>'+(sub?'<div class="small" style="font-size:13px">'+esc(sub)+'</div>':'')+'</div></header>';}
 function sw(k,on,label){return '<button class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+esc(label)+'" data-a="toggle" data-k="'+k+'"><i></i></button>';}
@@ -430,8 +434,11 @@ function render(keep){
  if(v==='preview'){nav.style.display='none';}
  else{nav.style.display='';var at=activeTab();nav.innerHTML=[['home','홈','home'],['files','녹음','mic'],['calls','통화','phone'],['settings','설정','gear']].map(function(t){return '<button class="nv'+(t[0]===at?' on':'')+'" data-a="tab" data-k="'+t[0]+'">'+ic(t[2],24)+'<span>'+t[1]+'</span></button>';}).join('');}
  var bar=$('#bar');
- if(S.sel&&v==='files'){var n=Object.keys(S.selected).filter(function(k){return S.selected[k];}).length;bar.innerHTML='<div id="selbar"><div class="t"><span>'+n+'개 선택됨 · 분류를 누르세요</span><button data-a="selall">지금 목록 전체 선택</button></div><div class="seg">'+CATS.map(function(c){return '<button class="cb" style="border-color:'+CC[c][0]+';color:'+CC[c][0]+'" data-a="setsel" data-c="'+c+'">'+c+'</button>';}).join('')+'</div></div>';}
+ if(S.sel&&(v==='files'||v==='person')){var n=selKeys().length;bar.innerHTML='<div id="selbar"><div class="t"><span>'+n+'개 선택됨'+(v==='files'?' · 분류를 누르세요':'')+'</span><span><button data-a="selall">전체 선택</button> <button data-a="selend" style="color:var(--mut)">취소</button></span></div>'+(v==='files'?'<div class="seg">'+CATS.map(function(c){return '<button class="cb" style="border-color:'+CC[c][0]+';color:'+CC[c][0]+'" data-a="setsel" data-c="'+c+'">'+c+'</button>';}).join('')+'</div>':'')+'<button class="btn d" style="margin-top:8px;min-height:46px" data-a="delask"'+(n?'':' disabled')+'>선택한 '+n+'개 삭제</button></div>';}
  else bar.innerHTML='';
+ var md=$('#modal');
+ if(S.confirm){var c=S.confirm;md.style.display='flex';md.innerHTML='<div class="box" role="dialog" aria-modal="true"><h2 style="margin:0;font-size:18px">'+c.n+'개 녹음을 삭제할까요?</h2><div style="font-size:14px;line-height:1.6;color:var(--mut)">녹음 파일'+(c.txt?'과 텍스트 파일':'')+' '+c.files+'개가 폰에서 지워져요. 되돌릴 수 없어요.<br>구글 드라이브에 이미 백업된 파일은 드라이브에 그대로 남아요.</div><button class="btn d" data-a="delyes">삭제</button><button class="btn o" data-a="delno">취소</button></div>';}
+ else{md.style.display='none';md.innerHTML='';}
  var busy=$('#busy');busy.style.display=S.busy?'flex':'none';busy.textContent=S.busy;
  drivePoll();
  if(S.loaded)requestDurs();
@@ -470,7 +477,7 @@ function back(){
  if(S.view.n!=='home'){S.view={n:'home'};render(false);return true;}
  return false;
 }
-window.onBack=function(){if(S.sel){S.sel=false;S.selected={};render(true);return true;}if(S.busy)return true;return back();};
+window.onBack=function(){if(S.confirm){S.confirm=null;render(true);return true;}if(S.sel){S.sel=false;S.selected={};render(true);return true;}if(S.busy)return true;return back();};
 window.onResumeApp=function(){if(S.loaded)setTimeout(load,60);};
 function startPlayer(){
  var it=item(S.view.k);if(!it||!it.audio)return;
@@ -488,6 +495,11 @@ function startPlayer(){
 }
 
 /* ---------- 눌렀을 때 ---------- */
+function visibleItems(){
+ if(S.view.n==='person')return S.items.filter(function(i){return i.top==='Call'&&i.person===S.view.k;});
+ return S.items.filter(function(i){return i.top==='Voice Recorder'&&(S.filter==='all'||(S.filter==='none'?!i.cat:i.cat===S.filter));});
+}
+function selKeys(){return Object.keys(S.selected).filter(function(k){return S.selected[k];});}
 function setCat(keys,c,toggle){
  keys.forEach(function(k){var it=item(k),v=(toggle&&it&&it.cat===c)?null:c;S.meta[k]={c:v};if(it)it.cat=v;});
  setJ('meta',S.meta);S.edit='';
@@ -500,20 +512,24 @@ document.addEventListener('click',function(ev){
   case 'back':back();break;
   case 'perm':try{A.openAccessSettings();}catch(e){}break;
   case 'preview':go('preview');break;
+  case 'selend':S.sel=false;S.selected={};render(true);break;
+  case 'delask':{var ks2=selKeys();if(!ks2.length)break;var fc=0,tx2=false;ks2.forEach(function(x){var q=item(x);if(q){if(q.audio)fc++;if(q.text){fc++;tx2=true;}}});S.confirm={keys:ks2,n:ks2.length,files:fc,txt:tx2};render(true);break;}
+  case 'delno':S.confirm=null;render(true);break;
+  case 'delyes':{var ks3=S.confirm.keys,ps=[];ks3.forEach(function(x){var q=item(x);if(q){if(q.audio)ps.push(q.audio.path);if(q.text)ps.push(q.text.path);}});S.confirm=null;S.sel=false;S.selected={};S.busy='삭제하는 중…';render(true);setTimeout(function(){var r={ok:0,fail:[]};try{r=JSON.parse(A.deleteFiles(JSON.stringify(ps)));}catch(e){r.fail=[String(e)];}S.busy='';S.hist.unshift({t:Date.now(),text:ks3.length+'개 삭제'+(r.fail.length?' · 실패 '+r.fail.length+'개':'')});S.hist=S.hist.slice(0,10);setJ('hist',S.hist);if(S.view.n==='person'&&!S.items.some(function(i){return ks3.indexOf(i.key)<0&&i.top==='Call'&&i.person===S.view.k;})){}load();toast(r.fail.length?('일부 실패: '+r.fail[0]):(ks3.length+'개를 삭제했어요'));},60);break;}
   case 'csort':S.sort=k;setJ('csort',k);render(true);break;
   case 'rules':go('rules');break;
   case 'drive':S.drive=getJ('drive',{});go('drive');break;
   case 'dbackup':{var L=driveFiles(false);if(!L.length)break;S.ds={running:true,total:L.length,done:0,fail:0,msg:'구글 계정 확인 중…',err:''};try{A.driveBackup(JSON.stringify(L));}catch(e){S.ds.running=false;S.ds.err=String(e);}render(true);break;}
   case 'dopen':try{A.openDriveFolder();}catch(e){}break;
   case 'person':go('person',{k:k});break;
-  case 'detail':if(S.sel){var it=item(k);if(it&&it.top==='Voice Recorder'){S.selected[k]=!S.selected[k];render(true);}}else go('detail',{k:k});break;
+  case 'detail':if(Date.now()-S.lpAt<700)break;if(S.sel){var it=item(k);if(it){S.selected[k]=!S.selected[k];render(true);}}else go('detail',{k:k});break;
   case 'filter':S.filter=k;S.shown=40;S.edit='';render(false);break;
   case 'more':S.shown+=40;render(true);break;
   case 'edit':S.edit=(S.edit===k?'':k);render(true);break;
   case 'setcat':setCat([k],c,true);render(true);break;
   case 'seltoggle':S.sel=!S.sel;S.selected={};S.edit='';render(true);break;
   case 'selrow':S.selected[k]=!S.selected[k];render(true);break;
-  case 'selall':{var voice=S.items.filter(function(i){return i.top==='Voice Recorder'&&(S.filter==='all'||(S.filter==='none'?!i.cat:i.cat===S.filter));});voice.forEach(function(i){S.selected[i.key]=true;});render(true);break;}
+  case 'selall':{visibleItems().forEach(function(i){S.selected[i.key]=true;});render(true);break;}
   case 'setsel':{var ks=Object.keys(S.selected).filter(function(x){return S.selected[x];});if(!ks.length){toast('먼저 녹음을 선택하세요');break;}setCat(ks,c);S.sel=false;S.selected={};render(true);toast(ks.length+'개를 '+c+'(으)로 분류했어요');break;}
   case 'toggle':S.set[k]=!S.set[k];setJ('settings',S.set);if(k==='recurse'){load();}else render(true);break;
   case 'pvtoggle':if(S.off[k])delete S.off[k];else S.off[k]=1;render(true);break;
@@ -526,6 +542,17 @@ document.addEventListener('click',function(ev){
   case 'copytext':{var it2=item(S.view.k);if(it2&&it2.text){var tx=S.text[it2.text.path]||'';try{A.copyText(tx);}catch(e){}}break;}
  }
 });
+var lp={t:null,x:0,y:0};
+function lpClear(){if(lp.t){clearTimeout(lp.t);lp.t=null;}}
+document.addEventListener('pointerdown',function(ev){
+ var row=ev.target.closest&&ev.target.closest('[data-row]');if(!row||S.sel||S.confirm)return;
+ var v=S.view.n;if(v!=='files'&&v!=='person')return;
+ lp.x=ev.clientX;lp.y=ev.clientY;var k=row.getAttribute('data-row');
+ lpClear();lp.t=setTimeout(function(){lp.t=null;S.sel=true;S.selected={};S.selected[k]=true;S.lpAt=Date.now();S.edit='';try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}render(true);},500);
+});
+document.addEventListener('pointermove',function(ev){if(lp.t&&(Math.abs(ev.clientX-lp.x)>10||Math.abs(ev.clientY-lp.y)>10))lpClear();});
+['pointerup','pointercancel','scroll'].forEach(function(n){document.addEventListener(n,lpClear,true);});
+document.addEventListener('contextmenu',function(ev){ev.preventDefault();});
 document.addEventListener('input',function(ev){if(ev.target.id==='seek'){S.drag=true;$('#tcur').textContent=clock(+ev.target.value);}});
 document.addEventListener('change',function(ev){
  if(ev.target.id==='seek'){S.drag=false;try{A.playerSeek(+ev.target.value);}catch(e){}return;}

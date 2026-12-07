@@ -509,6 +509,36 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String deleteFiles(String json) {
+            int ok = 0;
+            JSONArray fails = new JSONArray();
+            try {
+                JSONArray arr = new JSONArray(json);
+                String root = Environment.getExternalStorageDirectory().getAbsolutePath() + "/Recordings/";
+                for (int i = 0; i < arr.length(); i++) {
+                    File f = new File(arr.getString(i));
+                    if (!f.getAbsolutePath().startsWith(root)) {
+                        fails.put(f.getName() + " : 녹음 폴더 밖의 파일이에요");
+                    } else if (!f.exists() || f.delete()) {
+                        ok++;
+                    } else {
+                        fails.put(f.getName() + " : 지울 수 없어요");
+                    }
+                }
+            } catch (Exception e) {
+                fails.put(String.valueOf(e.getMessage()));
+            }
+            try {
+                JSONObject r = new JSONObject();
+                r.put("ok", ok);
+                r.put("fail", fails);
+                return r.toString();
+            } catch (Exception e) {
+                return "{\"ok\":0,\"fail\":[]}";
+            }
+        }
+
+        @JavascriptInterface
         public String readText(String path, int maxChars) {
             try {
                 File f = new File(path);
