@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 빌드 번호는 GitHub Actions 실행 번호를 받아요 (-Pvc=번호)
+def vc = (project.findProperty('vc') ?: '1').toString().toInteger()
+
+android {
+    namespace 'com.kkukky.recordfiles'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.kkukky.recordfiles'
+        minSdk 30
+        targetSdk 34
+        versionCode vc
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            storeFile rootProject.file('keystore/release.jks')
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: 'recfm-keystore'
+            keyAlias 'recfm'
+            keyPassword System.getenv('KEYSTORE_PASSWORD') ?: 'recfm-keystore'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

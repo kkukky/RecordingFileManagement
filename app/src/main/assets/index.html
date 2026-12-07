@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>녹음파일정리</title>
+<style>
+:root{--bg:#F5F6F2;--ink:#1C211F;--mut:#5B645F;--line:#E3E5DE;--teal:#0E6B5B;--tealS:#DCEFEA;--ind:#35509A;--indS:#E4E9F7;--amb:#8A5A12;--ambS:#F8EBD3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,"SamsungOne","Noto Sans KR","Noto Sans CJK KR",sans-serif;-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit}
+#app{height:100%;display:flex;flex-direction:column}
+#screen{flex:1;min-height:0;overflow-y:auto;padding:16px 18px 28px;display:flex;flex-direction:column;gap:14px}
+#screen>*{flex:none}
+#bar{flex:none}
+#nav{flex:none;height:64px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px;gap:4px}
+.nv{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;color:var(--mut);font-size:12px}
+.nv.on{background:var(--tealS);color:var(--teal);font-weight:700}
+h1{margin:0;font-size:25px;line-height:1.3;font-weight:700;letter-spacing:-0.02em}
+h2{margin:0 0 8px;font-size:16px;line-height:1.5;font-weight:700}
+.sub{margin:2px 0 0;font-size:14px;line-height:1.5;color:var(--mut)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.pad0{padding:6px 16px}
+.hero{background:var(--teal);color:#fff;border-radius:20px;padding:20px}
+.hero .big{font-size:46px;line-height:1.2;font-weight:700;letter-spacing:-0.03em}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:0;font-size:16px;font-weight:700;width:100%}
+.btn.w{background:#fff;color:var(--teal)}
+.btn.p{background:var(--teal);color:#fff;min-height:54px;border-radius:16px}
+.btn.o{background:#fff;border:1px solid #D5D9D0;color:var(--ink);font-weight:500;font-size:14px;min-height:44px;border-radius:12px}
+.btn[disabled]{opacity:.45}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-size:24px;line-height:1.3}
+.tile span{font-size:13px;color:var(--mut)}
+.bar{height:6px;border-radius:3px;background:#E6E9E2;margin-top:4px}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--teal)}
+.rowx{display:flex;align-items:center;gap:12px}
+.ck{width:22px;height:22px;border-radius:11px;background:var(--tealS);display:flex;align-items:center;justify-content:center;flex:none}
+.small{font-size:12px;color:var(--mut)}
+.back{width:44px;height:44px;border:0;background:none;border-radius:22px;display:flex;align-items:center;justify-content:center}
+.hd{display:flex;align-items:center;gap:6px;margin-left:-10px}
+.grid6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.fl{min-width:0;height:60px;padding:0;border-radius:14px;border:1px solid #D5D9D0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.fl .l{display:flex;align-items:center;gap:4px;font-size:12px;line-height:1.3;white-space:nowrap}
+.fl .n{font-size:19px;line-height:1.2;font-weight:700}
+.fl.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dot{width:6px;height:6px;border-radius:3px;display:inline-block}
+.dh{margin:6px 0 -4px;font-size:13px;font-weight:700;color:var(--mut)}
+.fr{display:flex;gap:12px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.fr.sel{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.rc{min-width:0;flex:1}
+.nm{display:block;min-height:24px;font-size:15px;line-height:1.5;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.meta{font-size:12px;line-height:1.5;color:var(--mut)}
+.bd{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.b{font-size:12px;line-height:1.5;padding:1px 8px;border-radius:6px;font-weight:700}
+.b.r{background:var(--tealS);color:var(--teal)}
+.b.t{background:var(--indS);color:var(--ind)}
+.b.m{background:var(--ambS);color:var(--amb);border:1px dashed #B8873F;padding:0 8px}
+.tag{height:28px;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:14px;padding:0 10px;font-size:12px;font-weight:700}
+.qk{margin-top:8px}
+.qk .q{font-size:12px;color:var(--mut);margin-bottom:4px}
+.qk .bs{display:flex;gap:6px}
+.qb{flex:1;height:40px;border-radius:12px;background:#fff;font-size:14px;font-weight:700;border:1.5px solid}
+.more{height:48px;border-radius:14px;border:1px solid #D5D9D0;background:#fff;font-size:14px}
+.person{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;width:100%;text-align:left}
+.av{flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;background:var(--tealS);color:var(--teal)}
+.info{display:flex;gap:10px;align-items:flex-start;background:var(--tealS);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;color:#0B4F43}
+.sw{flex:none;width:56px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.sw i{position:relative;display:block;width:52px;height:32px;border-radius:16px;background:#BFC5BB}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff}
+.sw.on i{background:var(--teal)}
+.sw.on i::after{left:23px}
+.row2{display:flex;align-items:center;gap:10px;min-height:62px}
+.row2+.row2{border-top:1px solid #EEF0EA}
+.row2 .tx{flex:1;font-size:15px;line-height:1.4;font-weight:500}
+.row2 .tx span{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.pv{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 0}
+.pv+.pv{border-top:1px solid #EEF0EA}
+.pv input{flex:none;width:22px;height:22px;accent-color:var(--teal);margin:0}
+.pv .tx{flex:1;min-width:0;font-size:14px;line-height:1.4;word-break:break-all}
+.pv .tx span{display:block;font-size:12px;color:var(--mut)}
+.tree{white-space:pre;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.75;background:var(--bg);border-radius:12px;padding:12px 14px;overflow-x:auto}
+.center{margin:auto;color:var(--mut);font-size:15px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
+.ctl .sk{width:48px;height:48px;border:0;background:none;font-size:14px;font-weight:700}
+.play{width:56px;height:56px;border-radius:28px;border:0;background:var(--teal);display:flex;align-items:center;justify-content:center}
+.spd{height:36px;padding:0 10px;border-radius:18px;border:1px solid #D5D9D0;background:#fff;font-size:13px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--teal);margin:8px 0 0}
+.tc{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.tr{margin:8px 0 0;font-size:14px;line-height:1.6;color:#2B312E;white-space:pre-wrap;word-break:break-word}
+.tr.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.seg{display:flex;gap:6px}
+.cb{flex:1;height:44px;border-radius:12px;font-size:14px;font-weight:700;border:1.5px solid;background:#fff}
+#selbar{background:#fff;border-top:1px solid var(--line);padding:10px 14px}
+#selbar .t{font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+#selbar .t button{border:0;background:none;color:var(--teal);font-weight:700;font-size:13px;min-height:32px}
+#busy{position:fixed;inset:0;background:rgba(245,246,242,.85);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;z-index:9}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen"></div>
+  <div id="bar"></div>
+  <nav id="nav"></nav>
+</div>
+<div id="busy" style="display:none"></div>
+<script>
+(function(){
+'use strict';
+var A=window.Android;
+var CATS=['감수성','미팅','상담','기타'];
+var CC={'감수성':['#7A3B8F','#F1E6F5'],'미팅':['#1F6280','#E1F0F5'],'상담':['#4D6B1F','#EAF1D8'],'기타':['#4A524D','#E8EAE5']};
+var AUDIO=['m4a','mp3','amr','wav','3gp','aac','ogg','mp4','flac'];
+var SPEEDS=[0.75,1,1.25,1.5,2];
+var I={
+ home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+ doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+ arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',
+ sliders:'<path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+ cloud:'<path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5 4.25 4.25 0 0 1 17.5 18z"/>',
+ folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+};
+function ic(n,s,c,w){return '<svg width="'+(s||22)+'" height="'+(s||22)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="'+(w||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">'+I[n]+'</svg>';}
+var PLAY='<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+var PAUSE='<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getJ(k,d){try{var v=A.getPref(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function setJ(k,v){try{A.setPref(k,JSON.stringify(v));}catch(e){}}
+function toast(m){try{A.toast(m);}catch(e){}}
+function safe(n){return String(n).replace(/[\\\/:*?"<>|]/g,'_').trim()||'알 수 없음';}
+function pad(n){return String(n).padStart(2,'0');}
+function hm(d){return pad(d.getHours())+':'+pad(d.getMinutes());}
+function dayLabel(d){var t=new Date();var y=new Date(t.getFullYear(),t.getMonth(),t.getDate());var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());var diff=Math.round((y-x)/864e5);if(diff===0)return '오늘';if(diff===1)return '어제';return (d.getFullYear()!==t.getFullYear()?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일';}
+function fmtDur(ms){if(!ms)return '';var s=Math.round(ms/1000);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;if(h)return h+'시간 '+m+'분';if(m)return m+'분 '+pad(r)+'초';return r+'초';}
+function clock(ms){var s=Math.floor((ms||0)/1000);return Math.floor(s/60)+':'+pad(s%60);}
+function rel(p){return p.indexOf(S.root+'/')===0?p.slice(S.root.length+1):p;}
+function dirOf(p){return p.slice(0,p.lastIndexOf('/'));}
+
+var S={root:'',set:null,meta:getJ('meta',{}),hist:getJ('hist',[]),items:[],access:true,loaded:false,
+ view:{n:'home'},stack:[],filter:'all',sel:false,selected:{},shown:40,dur:{},asked:{},ver:{name:'',code:''},off:{},edit:'',clamp:true,busy:'',drag:false,text:{}};
+S.set=Object.assign({recurse:true,byCat:true,byPerson:true,pairRename:true,orphanFolder:false},getJ('settings',{}));
+var poller=null;
+
+/* ---------- 파일 읽기 ---------- */
+function parsePerson(base){
+ var s=base.replace(/^(통화\s?녹음|Call recording)\s*/i,'');
+ s=s.replace(/(^|[_ ])\d{6}_\d{6}.*$/,'').replace(/_+$/,'').trim();
+ return s||'알 수 없음';
+}
+function isNum(s){return /^[\d+\-\s]+$/.test(s);}
+function parse(raw){
+ var root=S.root+'/',map={};
+ raw.forEach(function(f){
+  if(f.p.indexOf(root)!==0)return;
+  var r=f.p.slice(root.length).split('/');var top=r[0];
+  if(top!=='Voice Recorder'&&top!=='Call')return;
+  if(r.length<2)return;
+  if(!S.set.recurse&&r.length>2)return;
+  var name=r[r.length-1],dot=name.lastIndexOf('.');
+  if(dot<1)return;
+  var ext=name.slice(dot+1).toLowerCase(),base=name.slice(0,dot);
+  var isA=AUDIO.indexOf(ext)>=0,isT=ext==='txt';
+  if(!isA&&!isT)return;
+  if(isT)base=base.replace(/ \(\d+\)$/,'');
+  var key=top+'|'+base;
+  var g=map[key];if(!g){g=map[key]={key:key,top:top,audio:null,text:null,base:base};}
+  var rec={path:f.p,name:name,ext:ext,size:f.s,mtime:f.m,dir:dirOf(f.p),sub:r.length>2?r[1]:''};
+  if(isA){if(!g.audio)g.audio=rec;}else{if(!g.text)g.text=rec;}
+ });
+ var arr=Object.keys(map).map(function(k){return map[k];});
+ arr.forEach(function(g){
+  var m=g.base.match(/(\d{2})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
+  var any=g.audio||g.text;
+  g.when=m?new Date(2000+(+m[1]),(+m[2])-1,+m[3],+m[4],+m[5],+m[6]):new Date(any.mtime);
+  if(g.top==='Call'){g.person=parsePerson(g.base);}
+  else{var sub=any.sub;g.cat=(S.meta[g.key]&&S.meta[g.key].c)||(CATS.indexOf(sub)>=0?sub:null);}
+ });
+ arr.sort(function(a,b){return b.when-a.when;});
+ S.items=arr;
+}
+function load(){
+ try{S.access=A.hasAccess();}catch(e){S.access=false;}
+ if(S.access){try{parse(JSON.parse(A.scan(S.root)));}catch(e){S.items=[];}}
+ S.loaded=true;render(true);
+}
+function item(k){for(var i=0;i<S.items.length;i++)if(S.items[i].key===k)return S.items[i];return null;}
+
+/* ---------- 정리 계획 ---------- */
+function plan(){
+ var R=S.set,root=S.root,ents=[],skipped=0;
+ S.items.forEach(function(it){
+  var orphan=!(it.audio&&it.text),dest=null;
+  if(R.orphanFolder&&orphan)dest=root+'/'+it.top+'/짝없음';
+  else if(it.top==='Voice Recorder'){if(it.cat&&R.byCat)dest=root+'/Voice Recorder/'+it.cat;else if(!it.cat)skipped++;}
+  else if(R.byPerson)dest=root+'/Call/'+safe(it.person);
+  var moves=[],ren=false,moved=false;
+  if(it.audio){var to=(dest||it.audio.dir)+'/'+it.audio.name;if(to!==it.audio.path){moves.push({from:it.audio.path,to:to});moved=true;}}
+  if(it.text){
+   var tn=it.text.name;
+   if(R.pairRename&&it.audio){var w=it.audio.name.replace(/\.[^.]+$/,'')+'.txt';if(w!==tn){tn=w;ren=true;}}
+   var to2=(dest||it.text.dir)+'/'+tn;
+   if(to2!==it.text.path){moves.push({from:it.text.path,to:to2});if(dirOf(to2)!==it.text.dir)moved=true;}
+  }
+  if(moves.length)ents.push({it:it,dest:dirOf(moves[0].to),moves:moves,ren:ren,moved:moved});
+ });
+ var groups={};
+ ents.forEach(function(e){var r=rel(e.dest);(groups[r]=groups[r]||[]).push(e);});
+ var gl=Object.keys(groups).sort().map(function(k){return {rel:k,list:groups[k]};});
+ return {ents:ents,groups:gl,skipped:skipped,moved:ents.filter(function(e){return e.moved;}).length,renamed:ents.filter(function(e){return e.ren;}).length};
+}
+function planFor(it){var p=plan();for(var i=0;i<p.ents.length;i++)if(p.ents[i].it===it)return p.ents[i];return null;}
+function execute(ents){
+ var moves=[];ents.forEach(function(e){e.moves.forEach(function(m){moves.push(m);});});
+ S.busy='정리하는 중…';render(true);
+ setTimeout(function(){
+  var r={ok:0,fail:[]};
+  try{r=JSON.parse(A.applyMoves(JSON.stringify(moves)));}catch(e){r.fail=[String(e)];}
+  S.hist.unshift({t:Date.now(),text:ents.length+'개 정리 완료'+(r.fail.length?' · 실패 '+r.fail.length+'개':'')});
+  S.hist=S.hist.slice(0,10);setJ('hist',S.hist);
+  S.busy='';S.off={};load();
+  toast(r.fail.length?('일부 실패: '+r.fail[0]):(ents.length+'개를 정리했어요'));
+ },60);
+}
+
+/* ---------- 화면 조각 ---------- */
+function tagBtn(c,key){var x=CC[c];return '<button class="tag" style="background:'+x[1]+';color:'+x[0]+'" data-a="edit" data-k="'+esc(key)+'" aria-label="분류 변경: '+c+'"><span class="dot" style="background:'+x[0]+'"></span>'+c+ic('chev',12,x[0],2.4)+'</button>';}
+function quick(key){return '<div class="qk"><div class="q">어떤 녹음인가요? 눌러서 분류</div><div class="bs">'+CATS.map(function(c){return '<button class="qb" style="color:'+CC[c][0]+';border-color:'+CC[c][0]+'" data-a="setcat" data-k="'+esc(key)+'" data-c="'+c+'">'+c+'</button>';}).join('')+'</div></div>';}
+function badges(it){
+ var b='';
+ b+=it.audio?'<span class="b r">녹음 '+esc(it.audio.ext)+'</span>':'<span class="b m">녹음 없음</span>';
+ b+=it.text?'<span class="b t">텍스트 txt</span>':'<span class="b m">텍스트 없음</span>';
+ return b;
+}
+function fileRow(it,opts){
+ opts=opts||{};
+ var f=it.audio||it.text,icon=it.top==='Call'?'phone':(it.audio?'mic':'doc');
+ var ibg=it.audio?'var(--tealS)':'var(--indS)',ifg=it.audio?'var(--teal)':'var(--ind)';
+ var d=it.audio?S.dur[it.audio.path]:0;
+ var meta=hm(it.when)+(it.audio?' · <span data-dur="'+esc(it.audio.path)+'">'+(d?fmtDur(d):'')+'</span>':' · 텍스트만 남아 있음');
+ var tag='',q='';
+ if(it.top==='Voice Recorder'){
+  if(it.cat)tag=tagBtn(it.cat,it.key);
+  if(!S.sel&&(!it.cat||S.edit===it.key))q=quick(it.key);
+ }
+ var selOn=S.sel&&S.selected[it.key];
+ var head=S.sel?'<input type="checkbox" '+(selOn?'checked':'')+' data-a="selrow" data-k="'+esc(it.key)+'" aria-label="선택" style="width:22px;height:22px;accent-color:var(--teal);margin:11px 0 0">':'';
+ var title=opts.person?hm(it.when):esc(it.base);
+ return '<div class="fr'+(selOn?' sel':'')+'">'+head+'<span class="ico" style="background:'+ibg+';color:'+ifg+'">'+ic(icon,22)+'</span><div class="rc"><a class="nm" data-a="detail" data-k="'+esc(it.key)+'">'+esc(opts.person?(dayLabel(it.when)+' '+hm(it.when)):it.base)+'</a><div class="meta">'+(opts.person?(it.audio?'<span data-dur="'+esc(it.audio.path)+'">'+(d?fmtDur(d):'')+'</span>':'텍스트만 남아 있음'):meta)+'</div><div class="bd">'+badges(it)+tag+'</div>'+q+'</div></div>';
+}
+function backHd(title,sub){return '<header class="hd"><button class="back" data-a="back" aria-label="뒤로">'+ic('back',24,'#1C211F',2)+'</button><div><h1 style="font-size:21px">'+esc(title)+'</h1>'+(sub?'<div class="small" style="font-size:13px">'+esc(sub)+'</div>':'')+'</div></header>';}
+function sw(k,on,label){return '<button class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+esc(label)+'" data-a="toggle" data-k="'+k+'"><i></i></button>';}
+
+/* ---------- 화면 ---------- */
+function permView(){
+ return '<header><h1>녹음파일정리</h1><p class="sub">녹음 폴더를 정리하려면 파일 접근을 허용해야 해요</p></header>'+
+ '<section class="card"><h2>모든 파일 접근 허용</h2><p class="small" style="font-size:13px;line-height:1.6;margin:0 0 12px">/내장 저장공간/Recordings/ 안의 파일만 읽고 옮겨요. 다른 폴더의 파일은 보지 않아요. 눌러서 이동한 뒤 이 앱을 켜 주세요.</p><button class="btn p" data-a="perm">권한 설정 열기</button></section>';
+}
+function homeView(){
+ var P=plan(),it=S.items;
+ var recs=it.filter(function(i){return i.audio;}).length,txts=it.filter(function(i){return i.text;}).length;
+ var orph=it.filter(function(i){return !(i.audio&&i.text);}).length;
+ var voice=it.filter(function(i){return i.top==='Voice Recorder';}),calls=it.filter(function(i){return i.top==='Call';});
+ var unc=voice.filter(function(i){return !i.cat;}).length,mx=Math.max(voice.length,calls.length,1);
+ var h='<header><div class="rowx" style="justify-content:space-between"><h1>녹음 정리</h1></div><div class="small" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px">'+ic('folder',16,'#0E6B5B')+'/내장 저장공간/Recordings/</div></header>';
+ h+='<section class="hero"><div style="font-size:14px;opacity:.92">정리가 필요한 파일</div><div class="big">'+P.ents.length+'<span style="font-size:18px;font-weight:500"> 개</span></div><div style="font-size:14px;opacity:.92">분류 전 '+unc+'개 · 짝 없는 파일 '+orph+'개</div>'+
+  (P.ents.length?'<button class="btn w" style="margin-top:14px" data-a="preview">정리 미리보기 '+ic('arrow',18,'#0E6B5B',2)+'</button>':'<div style="margin-top:12px;font-size:14px;font-weight:700">'+(unc?'녹음 탭에서 분류하면 정리할 파일이 생겨요':'모두 정리됐어요')+'</div>')+'</section>';
+ h+='<section class="tiles"><div class="tile"><b style="color:var(--teal)">'+recs+'</b><span>녹음 파일</span></div><div class="tile"><b style="color:var(--ind)">'+txts+'</b><span>텍스트 파일</span></div><div class="tile"><b style="color:var(--amb)">'+orph+'</b><span>짝 없음</span></div></section>';
+ h+='<section class="card"><h2>관리 중인 폴더 2개</h2>'+
+  '<div><div class="rowx" style="justify-content:space-between;font-size:14px"><span>Voice Recorder · 녹음기 녹음</span><span class="small">'+voice.length+'개</span></div><div class="bar"><i style="width:'+Math.round(voice.length/mx*100)+'%"></i></div></div>'+
+  '<div style="margin-top:12px"><div class="rowx" style="justify-content:space-between;font-size:14px"><span>Call · 전화 녹음</span><span class="small">'+calls.length+'개</span></div><div class="bar"><i style="width:'+Math.round(calls.length/mx*100)+'%"></i></div></div></section>';
+ if(S.hist.length){h+='<section class="card"><h2>최근 정리 기록</h2>'+S.hist.slice(0,3).map(function(x){var d=new Date(x.t);return '<div class="rowx" style="padding:8px 0"><span class="ck">'+ic('check',12,'#0E6B5B',3)+'</span><div style="font-size:14px;line-height:1.4">'+esc(x.text)+'<div class="small">'+dayLabel(d)+' '+hm(d)+'</div></div></div>';}).join('')+'</section>';}
+ return h;
+}
+function filesView(){
+ var voice=S.items.filter(function(i){return i.top==='Voice Recorder';});
+ var cnt={all:voice.length,none:voice.filter(function(i){return !i.cat;}).length};
+ CATS.forEach(function(c){cnt[c]=voice.filter(function(i){return i.cat===c;}).length;});
+ var list=voice.filter(function(i){return S.filter==='all'||(S.filter==='none'?!i.cat:i.cat===S.filter);});
+ var fl=[['all','전체',null],['none','분류 전',null]].concat(CATS.map(function(c){return [c,c,CC[c][0]];}));
+ var h='<header><div class="rowx" style="justify-content:space-between"><h1>녹음</h1><button data-a="seltoggle" style="border:0;background:none;color:var(--teal);font-weight:700;font-size:14px;min-height:44px">'+(S.sel?'선택 끝내기':'여러 개 선택')+'</button></div><p class="sub">핸드폰 녹음기로 한 녹음 · 분류 전 '+cnt.none+'개</p></header>';
+ h+='<div class="grid6">'+fl.map(function(f){return '<button class="fl'+(S.filter===f[0]?' on':'')+'" data-a="filter" data-k="'+f[0]+'"><span class="l">'+(f[2]?'<span class="dot" style="background:'+f[2]+'"></span>':'')+f[1]+'</span><span class="n"'+(S.filter!==f[0]&&f[2]?' style="color:'+f[2]+'"':'')+'>'+cnt[f[0]]+'</span></button>';}).join('')+'</div>';
+ if(!list.length)return h+'<div class="center">해당하는 녹음이 없어요</div>';
+ var last='',shown=list.slice(0,S.shown);
+ h+='<div style="display:flex;flex-direction:column;gap:8px">';
+ shown.forEach(function(it){var dl=dayLabel(it.when);if(dl!==last){h+='<div class="dh">'+dl+'</div>';last=dl;}h+=fileRow(it);});
+ h+='</div>';
+ if(list.length>shown.length)h+='<button class="more" data-a="more">더 보기 ('+(list.length-shown.length)+'개 남음)</button>';
+ return h;
+}
+function people(){
+ var m={};
+ S.items.filter(function(i){return i.top==='Call';}).forEach(function(i){var p=m[i.person]=m[i.person]||{name:i.person,list:[],txt:0};p.list.push(i);if(i.text)p.txt++;});
+ return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return b.list[0].when-a.list[0].when;});
+}
+function callsView(){
+ var ps=people(),n=ps.reduce(function(a,p){return a+p.list.length;},0);
+ var h='<header><h1>통화</h1><p class="sub">전화 녹음을 사람별로 묶었어요 · '+n+'건</p></header>';
+ h+='<div class="info">'+ic('phone',18,'#0E6B5B')+'<span>파일 이름에 들어 있는 상대 이름으로 나눠요. 이름이 없으면 번호별로 묶어요.</span></div>';
+ if(!ps.length)return h+'<div class="center">통화 녹음이 없어요</div>';
+ h+='<div style="display:flex;flex-direction:column;gap:8px">'+ps.map(function(p){
+  var num=isNum(p.name);
+  return '<button class="person" data-a="person" data-k="'+esc(p.name)+'"><span class="av" style="'+(num?'background:#E8EAE5;color:#4A524D':'')+'">'+(num?'#':esc(p.name.charAt(0)))+'</span><span style="flex:1;min-width:0;font-size:16px;line-height:1.4;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(num?('번호 '+p.name):p.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">통화 '+p.list.length+'건 · 텍스트 '+p.txt+'건</span></span><span class="small">'+dayLabel(p.list[0].when)+'</span>'+ic('chev',18,'#5B645F',2)+'</button>';
+ }).join('')+'</div>';
+ return h;
+}
+function personView(){
+ var name=S.view.k,list=S.items.filter(function(i){return i.top==='Call'&&i.person===name;});
+ var txt=list.filter(function(i){return i.text;}).length,orph=list.filter(function(i){return !(i.audio&&i.text);}).length;
+ var h=backHd(isNum(name)?('번호 '+name):name,'정리 후 위치 · Call/'+safe(name)+'/');
+ h+='<section class="tiles"><div class="tile"><b style="color:var(--teal)">'+list.length+'</b><span>통화 녹음</span></div><div class="tile"><b style="color:var(--ind)">'+txt+'</b><span>텍스트</span></div><div class="tile"><b style="color:var(--amb)">'+orph+'</b><span>짝 없음</span></div></section>';
+ h+='<div style="display:flex;flex-direction:column;gap:8px">'+list.slice(0,S.shown).map(function(i){return fileRow(i,{person:true});}).join('')+'</div>';
+ if(list.length>S.shown)h+='<button class="more" data-a="more">더 보기</button>';
+ return h;
+}
+function previewView(){
+ var P=plan();
+ var h=backHd('정리 미리보기');
+ h+='<p class="sub" style="margin-top:-6px">아직 아무것도 옮기지 않았어요. 아래 내용을 확인하고 실행하세요. 파일은 지우지 않고 옮기기만 해요.</p>';
+ h+='<section class="tiles"><div class="tile"><b style="color:var(--teal)">'+P.moved+'</b><span>폴더로 이동</span></div><div class="tile"><b style="color:var(--ind)">'+P.renamed+'</b><span>이름 맞춤</span></div><div class="tile"><b style="color:var(--amb)">'+P.skipped+'</b><span>건너뜀</span></div></section>';
+ if(!P.groups.length){h+='<div class="center">정리할 파일이 없어요</div>';return h;}
+ h+='<section class="card"><h2>옮길 폴더</h2>'+P.groups.map(function(g){
+  var on=!S.off[g.rel],ren=g.list.filter(function(e){return e.ren;}).length;
+  return '<label class="pv"><input type="checkbox" '+(on?'checked':'')+' data-a="pvtoggle" data-k="'+esc(g.rel)+'" aria-label="'+esc(g.rel)+'"><span class="tx">'+esc(g.rel)+'/<span>'+g.list.length+'개'+(ren?' · 텍스트 이름 맞춤 '+ren+'개':'')+'</span></span></label>';
+ }).join('')+'</section>';
+ if(P.skipped)h+='<div style="background:var(--ambS);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5;color:#5A3A08">분류 전인 '+P.skipped+'개는 그대로 둬요. 녹음 탭에서 분류하면 다음에 정리돼요.</div>';
+ var sel=P.ents.filter(function(e){return !S.off[rel(e.dest)];});
+ h+='<button class="btn p" data-a="run"'+(sel.length?'':' disabled')+'>'+sel.length+'개 정리 실행</button><button class="btn o" style="border:0;background:none;color:var(--mut)" data-a="back">취소</button>';
+ return h;
+}
+function detailView(){
+ var it=item(S.view.k);if(!it)return backHd('상세')+'<div class="center">파일을 찾을 수 없어요</div>';
+ var call=it.top==='Call',f=it.audio||it.text,d=it.audio?S.dur[it.audio.path]:0;
+ var h=backHd(call?'통화 상세':'녹음 상세');
+ h+='<section><div style="font-size:21px;line-height:1.35;font-weight:700;letter-spacing:-0.02em;word-break:break-all">'+esc(it.base)+'</div><div class="small" style="font-size:13px;margin-top:2px">'+dayLabel(it.when)+' '+hm(it.when)+(it.audio?' · <span data-dur="'+esc(it.audio.path)+'">'+(d?fmtDur(d):'')+'</span> · '+esc(it.audio.ext):'')+'</div><div class="bd">'+badges(it)+(it.cat?tagBtn(it.cat,it.key):'')+'</div></section>';
+ if(it.audio){
+  h+='<section class="card"><input type="range" id="seek" min="0" max="1" value="0" aria-label="재생 위치"><div class="tc"><span id="tcur">0:00</span><span id="ttot">0:00</span></div><div class="ctl"><button class="sk" data-a="skip" data-k="-15000" aria-label="15초 뒤로">-15</button><button class="play" id="playbtn" data-a="play" aria-label="재생">'+PLAY+'</button><button class="sk" data-a="skip" data-k="15000" aria-label="15초 앞으로">+15</button><button class="spd" id="spd" data-a="speed">1.0x</button></div></section>';
+ }
+ if(call){
+  h+='<section class="card"><h2>통화 상대</h2><div style="font-size:15px;font-weight:700">'+esc(isNum(it.person)?('번호 '+it.person):it.person)+'</div><div class="small" style="margin-top:2px">정리 후 위치 · Call/'+esc(safe(it.person))+'/</div></section>';
+ }else{
+  h+='<section class="card"><h2>분류</h2><div class="seg">'+CATS.map(function(c){var on=it.cat===c,x=CC[c];return '<button class="cb" aria-pressed="'+on+'" style="border-color:'+x[0]+';'+(on?'background:'+x[0]+';color:#fff':'color:'+x[0])+'" data-a="setcat" data-k="'+esc(it.key)+'" data-c="'+c+'">'+c+'</button>';}).join('')+'</div></section>';
+ }
+ h+='<section class="card"><div class="rowx" style="justify-content:space-between"><h2 style="margin:0">텍스트</h2></div>';
+ if(it.text){
+  var tx=S.text[it.text.path];
+  h+='<p class="tr'+(S.clamp?' clamp':'')+'" id="trtext">'+esc(tx==null?'불러오는 중…':(tx||'(내용이 비어 있어요)'))+'</p><div class="seg" style="margin-top:10px"><button class="btn o" data-a="clamp">'+(S.clamp?'전체 보기':'접기')+'</button><button class="btn o" data-a="copytext">복사</button></div>';
+ }else h+='<p class="small" style="font-size:13px;margin:8px 0 0">이 녹음의 텍스트 파일이 아직 없어요</p>';
+ h+='</section>';
+ var e=planFor(it);
+ h+='<section class="card"><h2>파일이 있는 곳</h2>';
+ if(it.audio)h+='<div class="small" style="word-break:break-all;margin-bottom:6px">녹음 · '+esc(rel(it.audio.path))+'</div>';
+ if(it.text)h+='<div class="small" style="word-break:break-all;margin-bottom:6px">텍스트 · '+esc(rel(it.text.path))+'</div>';
+ if(e)h+='<div style="font-size:13px;line-height:1.5;margin:8px 0 10px">정리하면 <b>'+esc(rel(e.dest))+'/</b> 로 옮겨져요</div><button class="btn o" data-a="runone" data-k="'+esc(it.key)+'">이 파일만 지금 정리하기</button>';
+ else h+='<div style="font-size:13px;color:var(--teal);font-weight:700">'+(call||it.cat?'정리된 위치에 있어요':'분류하면 옮길 폴더가 정해져요')+'</div>';
+ h+='</section>';
+ return h;
+}
+function settingsView(){
+ var voice=S.items.filter(function(i){return i.top==='Voice Recorder';}).length,calls=S.items.filter(function(i){return i.top==='Call';}).length;
+ var ok=S.access;
+ var h='<header><h1>설정</h1><p class="sub">앱이 볼 수 있는 폴더를 정해요</p></header>';
+ h+='<button class="person" data-a="rules"><span class="av">'+ic('sliders',22)+'</span><span style="flex:1;font-size:16px;font-weight:700">정리 규칙<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">분류별 폴더 · 사람별 폴더</span></span>'+ic('chev',20,'#5B645F',2)+'</button>';
+ h+='<div class="person" style="opacity:.6"><span class="av" style="background:var(--indS);color:var(--ind)">'+ic('cloud',22)+'</span><span style="flex:1;font-size:16px;font-weight:700">구글 드라이브 백업<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">다음 버전에서 추가돼요</span></span></div>';
+ h+='<section class="card"><h2>정리할 폴더</h2><div class="rowx" style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;font-size:14px">'+ic('folder',18,'#0E6B5B')+'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">/내장 저장공간/Recordings/</span></div><div class="bd" style="margin-top:8px"><span class="b" style="background:#EEF0EA;color:#4A524D;border-radius:999px;padding:2px 10px">Voice Recorder · 녹음기 '+voice+'</span><span class="b" style="background:#EEF0EA;color:#4A524D;border-radius:999px;padding:2px 10px">Call · 전화 '+calls+'</span></div>'+
+  '<div class="row2" style="margin-top:6px"><div class="tx">하위 폴더까지 모두 포함<span>Call, Voice Recorder 안의 파일까지 봐요</span></div>'+sw('recurse',S.set.recurse,'하위 폴더까지 모두 포함')+'</div></section>';
+ h+='<section class="card"><h2>파일 접근 권한</h2><div class="rowx" style="font-size:14px"><span class="ck" style="'+(ok?'':'background:var(--ambS)')+'">'+ic(ok?'check':'chev',12,ok?'#0E6B5B':'#8A5A12',3)+'</span><span>'+(ok?'파일 읽기·이동 권한이 허용되어 있어요':'아직 허용되지 않았어요')+'</span></div><p class="small" style="font-size:13px;line-height:1.5;margin:8px 0 12px">녹음 폴더의 파일을 옮기고 이름을 바꾸려면 필요해요. 이 폴더 밖의 파일은 보지 않아요.</p><button class="btn o" data-a="perm">권한 설정 열기</button></section>';
+ h+='<section class="card"><h2>앱 정보</h2><div class="row2"><div class="tx">앱 이름</div><span class="small" style="font-size:14px">녹음파일정리</span></div><div class="row2"><div class="tx">버전</div><span style="font-size:15px;font-weight:700;color:var(--teal)" id="ver">'+esc(S.ver.name)+' (빌드 '+esc(S.ver.code)+')</span></div></section>';
+ return h;
+}
+function rulesView(){
+ var R=S.set;
+ var h=backHd('정리 규칙','어떤 방식으로 정리할지 정해요');
+ h+='<section class="card pad0">'+
+ '<div class="row2"><div class="tx">녹음은 분류별 폴더로 나누기<span>감수성 · 미팅 · 상담 · 기타</span></div>'+sw('byCat',R.byCat,'녹음은 분류별 폴더로 나누기')+'</div>'+
+ '<div class="row2"><div class="tx">통화는 사람별 폴더로 나누기<span>예: Call/김○○/</span></div>'+sw('byPerson',R.byPerson,'통화는 사람별 폴더로 나누기')+'</div>'+
+ '<div class="row2"><div class="tx">녹음과 텍스트 한 쌍으로 묶고 이름 맞추기<span>이름이 같은 파일은 항상 함께 이동</span></div>'+sw('pairRename',R.pairRename,'녹음과 텍스트 한 쌍으로 묶고 이름 맞추기')+'</div>'+
+ '<div class="row2"><div class="tx">짝 없는 파일 따로 모으기<span>‘짝없음’ 폴더로 옮겨요 (분류와 상관없이)</span></div>'+sw('orphanFolder',R.orphanFolder,'짝 없는 파일 따로 모으기')+'</div></section>';
+ var t='Recordings/\n├ Voice Recorder/\n'+(R.byCat?'│  ├ 감수성/\n│  ├ 미팅/\n│  ├ 상담/\n│  └ 기타/\n':'│  └ (분류 폴더 없이 그대로)\n')+'└ Call/\n'+(R.byPerson?'   ├ 김○○/\n   └ 이○○/':'   └ (사람 폴더 없이 그대로)');
+ h+='<section class="card"><h2>정리 후 모습</h2><div class="tree">'+esc(t)+'</div><p class="small" style="margin:8px 0 0">분류하지 않은 녹음은 지금 자리에 그대로 둬요</p></section>';
+ return h;
+}
+
+/* ---------- 그리기 ---------- */
+function activeTab(){var n=S.view.n;if(n==='files')return 'files';if(n==='calls'||n==='person')return 'calls';if(n==='settings'||n==='rules')return 'settings';if(n==='detail'){var it=item(S.view.k);return it&&it.top==='Call'?'calls':'files';}return 'home';}
+function render(keep){
+ var sc=$('#screen'),top=keep?sc.scrollTop:0,v=S.view.n,h;
+ if(!S.loaded)h='<div class="center">불러오는 중…</div>';
+ else if(!S.access&&v!=='settings'&&v!=='rules')h=permView();
+ else{var V={home:homeView,files:filesView,calls:callsView,person:personView,detail:detailView,preview:previewView,settings:settingsView,rules:rulesView};h=(V[v]||homeView)();}
+ sc.innerHTML=h;sc.scrollTop=top;
+ var nav=$('#nav');
+ if(v==='preview'){nav.style.display='none';}
+ else{nav.style.display='';var at=activeTab();nav.innerHTML=[['home','홈','home'],['files','녹음','mic'],['calls','통화','phone'],['settings','설정','gear']].map(function(t){return '<button class="nv'+(t[0]===at?' on':'')+'" data-a="tab" data-k="'+t[0]+'">'+ic(t[2],24)+'<span>'+t[1]+'</span></button>';}).join('');}
+ var bar=$('#bar');
+ if(S.sel&&v==='files'){var n=Object.keys(S.selected).filter(function(k){return S.selected[k];}).length;bar.innerHTML='<div id="selbar"><div class="t"><span>'+n+'개 선택됨 · 분류를 누르세요</span><button data-a="selall">지금 목록 전체 선택</button></div><div class="seg">'+CATS.map(function(c){return '<button class="cb" style="border-color:'+CC[c][0]+';color:'+CC[c][0]+'" data-a="setsel" data-c="'+c+'">'+c+'</button>';}).join('')+'</div></div>';}
+ else bar.innerHTML='';
+ var busy=$('#busy');busy.style.display=S.busy?'flex':'none';busy.textContent=S.busy;
+ if(S.loaded)requestDurs();
+ if(v==='detail')loadText();
+}
+function requestDurs(){
+ var els=document.querySelectorAll('[data-dur]'),need=[];
+ for(var i=0;i<els.length;i++){var p=els[i].getAttribute('data-dur');if(S.dur[p]){els[i].textContent=fmtDur(S.dur[p]);}else if(!S.asked[p]){S.asked[p]=1;need.push(p);}}
+ if(need.length){try{A.requestDurations(JSON.stringify(need));}catch(e){}}
+}
+window.onDuration=function(p,ms){
+ S.dur[p]=ms;var els=document.querySelectorAll('[data-dur]');
+ for(var i=0;i<els.length;i++){if(els[i].getAttribute('data-dur')===p)els[i].textContent=fmtDur(ms);}
+};
+function loadText(){
+ var it=item(S.view.k);if(!it||!it.text)return;var p=it.text.path;
+ if(S.text[p]!=null)return;
+ setTimeout(function(){var t='';try{t=A.readText(p,6000);}catch(e){}S.text[p]=t;var el=$('#trtext');if(el)el.textContent=t||'(내용이 비어 있어요)';},20);
+}
+
+/* ---------- 이동 ---------- */
+function stopPlayer(){if(poller){clearInterval(poller);poller=null;}try{A.playerStop();}catch(e){}}
+function go(n,extra){
+ if(S.view.n==='detail')stopPlayer();
+ S.stack.push(S.view);S.view=Object.assign({n:n},extra||{});S.shown=40;S.edit='';S.clamp=true;
+ render(false);
+ if(n==='detail')startPlayer();
+}
+function tab(n){
+ if(S.view.n==='detail')stopPlayer();
+ S.stack=[];S.view={n:n};S.sel=false;S.selected={};S.shown=40;S.edit='';render(false);
+}
+function back(){
+ if(S.view.n==='detail')stopPlayer();
+ if(S.stack.length){S.view=S.stack.pop();S.shown=40;S.sel=false;render(false);if(S.view.n==='detail')startPlayer();return true;}
+ if(S.view.n!=='home'){S.view={n:'home'};render(false);return true;}
+ return false;
+}
+window.onBack=function(){if(S.sel){S.sel=false;S.selected={};render(true);return true;}if(S.busy)return true;return back();};
+window.onResumeApp=function(){if(S.loaded)setTimeout(load,60);};
+function startPlayer(){
+ var it=item(S.view.k);if(!it||!it.audio)return;
+ try{A.playerLoad(it.audio.path);}catch(e){}
+ if(poller)clearInterval(poller);
+ poller=setInterval(function(){
+  var seek=$('#seek');if(!seek)return;
+  try{var st=JSON.parse(A.playerState());
+   if(!S.drag){seek.max=st.dur||1;seek.value=st.pos||0;}
+   $('#tcur').textContent=clock(st.pos);$('#ttot').textContent=clock(st.dur);
+   $('#playbtn').innerHTML=st.playing?PAUSE:PLAY;
+   $('#spd').textContent=(SPEEDS.indexOf(st.speed)>=0?st.speed.toFixed(st.speed===1||st.speed===2?1:2):st.speed)+'x';
+  }catch(e){}
+ },300);
+}
+
+/* ---------- 눌렀을 때 ---------- */
+function setCat(keys,c){
+ keys.forEach(function(k){S.meta[k]={c:c};var it=item(k);if(it)it.cat=c;});
+ setJ('meta',S.meta);S.edit='';
+}
+document.addEventListener('click',function(ev){
+ var t=ev.target.closest('[data-a]');if(!t)return;
+ var a=t.getAttribute('data-a'),k=t.getAttribute('data-k'),c=t.getAttribute('data-c');
+ switch(a){
+  case 'tab':tab(k);break;
+  case 'back':back();break;
+  case 'perm':try{A.openAccessSettings();}catch(e){}break;
+  case 'preview':go('preview');break;
+  case 'rules':go('rules');break;
+  case 'person':go('person',{k:k});break;
+  case 'detail':if(S.sel){var it=item(k);if(it&&it.top==='Voice Recorder'){S.selected[k]=!S.selected[k];render(true);}}else go('detail',{k:k});break;
+  case 'filter':S.filter=k;S.shown=40;S.edit='';render(false);break;
+  case 'more':S.shown+=40;render(true);break;
+  case 'edit':S.edit=(S.edit===k?'':k);render(true);break;
+  case 'setcat':setCat([k],c);render(true);break;
+  case 'seltoggle':S.sel=!S.sel;S.selected={};S.edit='';render(true);break;
+  case 'selrow':S.selected[k]=!S.selected[k];render(true);break;
+  case 'selall':{var voice=S.items.filter(function(i){return i.top==='Voice Recorder'&&(S.filter==='all'||(S.filter==='none'?!i.cat:i.cat===S.filter));});voice.forEach(function(i){S.selected[i.key]=true;});render(true);break;}
+  case 'setsel':{var ks=Object.keys(S.selected).filter(function(x){return S.selected[x];});if(!ks.length){toast('먼저 녹음을 선택하세요');break;}setCat(ks,c);S.sel=false;S.selected={};render(true);toast(ks.length+'개를 '+c+'(으)로 분류했어요');break;}
+  case 'toggle':S.set[k]=!S.set[k];setJ('settings',S.set);if(k==='recurse'){load();}else render(true);break;
+  case 'pvtoggle':if(S.off[k])delete S.off[k];else S.off[k]=1;render(true);break;
+  case 'run':{var P=plan();execute(P.ents.filter(function(e){return !S.off[rel(e.dest)];}));S.stack=[];S.view={n:'home'};break;}
+  case 'runone':{var e1=planFor(item(k));if(e1){stopPlayer();S.view={n:'home'};S.stack=[];execute([e1]);}break;}
+  case 'skip':try{var st=JSON.parse(A.playerState());A.playerSeek(Math.max(0,(st.pos||0)+parseInt(k,10)));}catch(e){}break;
+  case 'play':try{A.playerToggle();}catch(e){}break;
+  case 'speed':try{var s0=JSON.parse(A.playerState()).speed||1;var ix=SPEEDS.indexOf(s0);A.playerSpeed(SPEEDS[(ix+1)%SPEEDS.length]);}catch(e){}break;
+  case 'clamp':S.clamp=!S.clamp;render(true);break;
+  case 'copytext':{var it2=item(S.view.k);if(it2&&it2.text){var tx=S.text[it2.text.path]||'';try{A.copyText(tx);}catch(e){}}break;}
+ }
+});
+document.addEventListener('input',function(ev){if(ev.target.id==='seek'){S.drag=true;$('#tcur').textContent=clock(+ev.target.value);}});
+document.addEventListener('change',function(ev){
+ if(ev.target.id==='seek'){S.drag=false;try{A.playerSeek(+ev.target.value);}catch(e){}return;}
+ var t=ev.target.closest&&ev.target.closest('[data-a]');if(!t)return;
+ var a=t.getAttribute('data-a'),k=t.getAttribute('data-k');
+ if(a==='pvtoggle'){if(S.off[k])delete S.off[k];else S.off[k]=1;render(true);}
+ if(a==='selrow'){S.selected[k]=!S.selected[k];render(true);}
+});
+
+/* ---------- 시작 ---------- */
+try{S.root=A.rootPath();}catch(e){S.root='/storage/emulated/0/Recordings';}
+try{S.ver=JSON.parse(A.version());}catch(e){}
+render(false);
+setTimeout(load,40);
+})();
+</script>
+</body>
+</html>
