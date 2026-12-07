@@ -181,7 +181,7 @@ function parse(raw){
   var any=g.audio||g.text;
   g.when=m?new Date(2000+(+m[1]),(+m[2])-1,+m[3],+m[4],+m[5],+m[6]):new Date(any.mtime);
   if(g.top==='Call'){g.person=parsePerson(g.base);}
-  else{var sub=any.sub;g.cat=(S.meta[g.key]&&S.meta[g.key].c)||(CATS.indexOf(sub)>=0?sub:null);}
+  else{var sub=any.sub;g.cat=S.meta[g.key]?S.meta[g.key].c:(CATS.indexOf(sub)>=0?sub:null);}
  });
  arr.sort(function(a,b){return b.when-a.when;});
  S.items=arr;
@@ -232,7 +232,7 @@ function execute(ents){
 
 /* ---------- 화면 조각 ---------- */
 function tagBtn(c,key){var x=CC[c];return '<button class="tag" style="background:'+x[1]+';color:'+x[0]+'" data-a="edit" data-k="'+esc(key)+'" aria-label="분류 변경: '+c+'"><span class="dot" style="background:'+x[0]+'"></span>'+c+ic('chev',12,x[0],2.4)+'</button>';}
-function quick(key){return '<div class="qk"><div class="q">어떤 녹음인가요? 눌러서 분류</div><div class="bs">'+CATS.map(function(c){return '<button class="qb" style="color:'+CC[c][0]+';border-color:'+CC[c][0]+'" data-a="setcat" data-k="'+esc(key)+'" data-c="'+c+'">'+c+'</button>';}).join('')+'</div></div>';}
+function quick(key){var cur=(item(key)||{}).cat;return '<div class="qk"><div class="q">'+(cur?'다시 누르면 분류가 취소돼요':'어떤 녹음인가요? 눌러서 분류')+'</div><div class="bs">'+CATS.map(function(c){return '<button class="qb" style="'+(cur===c?'background:'+CC[c][0]+';color:#fff;':'color:'+CC[c][0]+';')+'border-color:'+CC[c][0]+'" data-a="setcat" data-k="'+esc(key)+'" data-c="'+c+'">'+c+'</button>';}).join('')+'</div></div>';}
 function dstat(it){var fs=[it.audio,it.text].filter(Boolean),n=0;fs.forEach(function(f){if(S.drive[f.name])n++;});return n===0?0:(n===fs.length?2:1);}
 function loc(it){var d=dstat(it);return d===2?'<span class="b" style="background:#E4E9F7;color:#35509A">폰 + 드라이브</span>':(d===1?'<span class="b m">드라이브 일부</span>':'<span class="b" style="background:#EEF0EA;color:#4A524D">폰만</span>');}
 function badges(it){
@@ -485,8 +485,8 @@ function startPlayer(){
 }
 
 /* ---------- 눌렀을 때 ---------- */
-function setCat(keys,c){
- keys.forEach(function(k){S.meta[k]={c:c};var it=item(k);if(it)it.cat=c;});
+function setCat(keys,c,toggle){
+ keys.forEach(function(k){var it=item(k),v=(toggle&&it&&it.cat===c)?null:c;S.meta[k]={c:v};if(it)it.cat=v;});
  setJ('meta',S.meta);S.edit='';
 }
 document.addEventListener('click',function(ev){
@@ -506,7 +506,7 @@ document.addEventListener('click',function(ev){
   case 'filter':S.filter=k;S.shown=40;S.edit='';render(false);break;
   case 'more':S.shown+=40;render(true);break;
   case 'edit':S.edit=(S.edit===k?'':k);render(true);break;
-  case 'setcat':setCat([k],c);render(true);break;
+  case 'setcat':setCat([k],c,true);render(true);break;
   case 'seltoggle':S.sel=!S.sel;S.selected={};S.edit='';render(true);break;
   case 'selrow':S.selected[k]=!S.selected[k];render(true);break;
   case 'selall':{var voice=S.items.filter(function(i){return i.top==='Voice Recorder'&&(S.filter==='all'||(S.filter==='none'?!i.cat:i.cat===S.filter));});voice.forEach(function(i){S.selected[i.key]=true;});render(true);break;}
