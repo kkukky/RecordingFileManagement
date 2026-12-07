@@ -39,7 +39,7 @@ h2{margin:0 0 8px;font-size:16px;line-height:1.5;font-weight:700}
 .small{font-size:12px;color:var(--mut)}
 .back{width:44px;height:44px;border:0;background:none;border-radius:22px;display:flex;align-items:center;justify-content:center}
 .hd{display:flex;align-items:center;gap:6px;margin-left:-10px}
-.grid6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.grid6{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .fl{min-width:0;height:60px;padding:0;border-radius:14px;border:1px solid #D5D9D0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .fl .l{display:flex;align-items:center;gap:4px;font-size:12px;line-height:1.3;white-space:nowrap}
 .fl .n{font-size:19px;line-height:1.2;font-weight:700}
@@ -61,7 +61,7 @@ h2{margin:0 0 8px;font-size:16px;line-height:1.5;font-weight:700}
 .qk{margin-top:8px}
 .qk .q{font-size:12px;color:var(--mut);margin-bottom:4px}
 .qk .bs{display:flex;gap:6px}
-.qb{flex:1;height:40px;border-radius:12px;background:#fff;font-size:14px;font-weight:700;border:1.5px solid}
+.qb{flex:1;min-width:0;height:40px;border-radius:12px;background:#fff;font-size:13px;font-weight:700;border:1.5px solid}
 .more{height:48px;border-radius:14px;border:1px solid #D5D9D0;background:#fff;font-size:14px}
 .person{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;width:100%;text-align:left}
 .av{flex:none;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;background:var(--tealS);color:var(--teal)}
@@ -91,7 +91,7 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:8px 0 0}
 .tr{margin:8px 0 0;font-size:14px;line-height:1.6;color:#2B312E;white-space:pre-wrap;word-break:break-word}
 .tr.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .seg{display:flex;gap:6px}
-.cb{flex:1;height:44px;border-radius:12px;font-size:14px;font-weight:700;border:1.5px solid;background:#fff}
+.cb{flex:1;min-width:0;height:44px;border-radius:12px;font-size:13px;font-weight:700;border:1.5px solid;background:#fff}
 #selbar{background:#fff;border-top:1px solid var(--line);padding:10px 14px}
 #selbar .t{font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
 #selbar .t button{border:0;background:none;color:var(--teal);font-weight:700;font-size:13px;min-height:32px}
@@ -113,8 +113,8 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:8px 0 0}
 (function(){
 'use strict';
 var A=window.Android;
-var CATS=['감수성','미팅','상담','기타'];
-var CC={'감수성':['#7A3B8F','#F1E6F5'],'미팅':['#1F6280','#E1F0F5'],'상담':['#4D6B1F','#EAF1D8'],'기타':['#4A524D','#E8EAE5']};
+var CATS=['미팅','상담','강의','감수성','기타'];
+var CC={'강의':['#A5501A','#FBE9DC'],'감수성':['#7A3B8F','#F1E6F5'],'미팅':['#1F6280','#E1F0F5'],'상담':['#4D6B1F','#EAF1D8'],'기타':['#4A524D','#E8EAE5']};
 var AUDIO=['m4a','mp3','amr','wav','3gp','aac','ogg','mp4','flac'];
 var SPEEDS=[0.75,1,1.25,1.5,2];
 var I={
@@ -142,6 +142,7 @@ function toast(m){try{A.toast(m);}catch(e){}}
 function safe(n){return String(n).replace(/[\\\/:*?"<>|]/g,'_').trim()||'알 수 없음';}
 function pad(n){return String(n).padStart(2,'0');}
 function hm(d){return pad(d.getHours())+':'+pad(d.getMinutes());}
+function fmtSize(b){if(b>=1073741824)return (b/1073741824).toFixed(1)+' GB';if(b>=1048576)return Math.round(b/1048576)+' MB';return Math.max(1,Math.round(b/1024))+' KB';}
 function dayLabel(d){var t=new Date();var y=new Date(t.getFullYear(),t.getMonth(),t.getDate());var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());var diff=Math.round((y-x)/864e5);if(diff===0)return '오늘';if(diff===1)return '어제';return (d.getFullYear()!==t.getFullYear()?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일';}
 function fmtDur(ms){if(!ms)return '';var s=Math.round(ms/1000);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;if(h)return h+'시간 '+m+'분';if(m)return m+'분 '+pad(r)+'초';return r+'초';}
 function clock(ms){var s=Math.floor((ms||0)/1000);return Math.floor(s/60)+':'+pad(s%60);}
@@ -213,12 +214,12 @@ function plan(){
    var to2=(dest||it.text.dir)+'/'+tn;
    if(to2!==it.text.path){moves.push({from:it.text.path,to:to2});if(dirOf(to2)!==it.text.dir)moved=true;}
   }
-  if(moves.length)ents.push({it:it,dest:dirOf(moves[0].to),moves:moves,ren:ren,moved:moved});
+  if(moves.length)ents.push({it:it,dest:dirOf(moves[0].to),moves:moves,ren:ren,moved:moved,size:(it.audio?it.audio.size:0)+(it.text?it.text.size:0)});
  });
  var groups={};
  ents.forEach(function(e){var r=rel(e.dest);(groups[r]=groups[r]||[]).push(e);});
  var gl=Object.keys(groups).sort().map(function(k){return {rel:k,list:groups[k]};});
- return {ents:ents,groups:gl,skipped:skipped,moved:ents.filter(function(e){return e.moved;}).length,renamed:ents.filter(function(e){return e.ren;}).length};
+ return {size:ents.reduce(function(a,e){return a+(e.moved?e.size:0);},0),ents:ents,groups:gl,skipped:skipped,moved:ents.filter(function(e){return e.moved;}).length,renamed:ents.filter(function(e){return e.ren;}).length};
 }
 function planFor(it){var p=plan();for(var i=0;i<p.ents.length;i++)if(p.ents[i].it===it)return p.ents[i];return null;}
 function execute(ents){
@@ -277,7 +278,7 @@ function homeView(){
  var voice=it.filter(function(i){return i.top==='Voice Recorder';}),calls=it.filter(function(i){return i.top==='Call';});
  var unc=voice.filter(function(i){return !i.cat;}).length,mx=Math.max(voice.length,calls.length,1);
  var h='<header><div class="rowx" style="justify-content:space-between"><h1>녹음 정리</h1></div><div class="small" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px">'+ic('folder',16,'#0E6B5B')+'/내장 저장공간/Recordings/</div></header>';
- h+='<section class="hero"><div style="font-size:14px;opacity:.92">정리가 필요한 파일</div><div class="big">'+P.ents.length+'<span style="font-size:18px;font-weight:500"> 개</span></div><div style="font-size:14px;opacity:.92">분류 전 '+unc+'개 · 짝 없는 파일 '+orph+'개</div>'+
+ h+='<section class="hero"><div style="font-size:14px;opacity:.92">정리가 필요한 파일</div><div class="big">'+P.ents.length+'<span style="font-size:18px;font-weight:500"> 개</span>'+(P.ents.length?'<span style="font-size:16px;font-weight:500;opacity:.92;margin-left:10px">· '+fmtSize(P.size)+' 정리</span>':'')+'</div><div style="font-size:14px;opacity:.92">분류 전 '+unc+'개 · 짝 없는 파일 '+orph+'개</div>'+
   (P.ents.length?'<button class="btn w" style="margin-top:14px" data-a="preview">정리 미리보기 '+ic('arrow',18,'#0E6B5B',2)+'</button>':'<div style="margin-top:12px;font-size:14px;font-weight:700">'+(unc?'녹음 탭에서 분류하면 정리할 파일이 생겨요':'모두 정리됐어요')+'</div>')+'</section>';
  h+='<section class="tiles"><div class="tile"><b style="color:var(--teal)">'+recs+'</b><span>녹음 파일</span></div><div class="tile"><b style="color:var(--ind)">'+txts+'</b><span>텍스트 파일</span></div><div class="tile"><b style="color:var(--amb)">'+orph+'</b><span>짝 없음</span></div></section>';
  h+='<section class="card"><h2>관리 중인 폴더 2개</h2>'+
@@ -413,11 +414,11 @@ function rulesView(){
  var R=S.set;
  var h=backHd('정리 규칙','어떤 방식으로 정리할지 정해요');
  h+='<section class="card pad0">'+
- '<div class="row2"><div class="tx">녹음은 분류별 폴더로 나누기<span>감수성 · 미팅 · 상담 · 기타</span></div>'+sw('byCat',R.byCat,'녹음은 분류별 폴더로 나누기')+'</div>'+
+ '<div class="row2"><div class="tx">녹음은 분류별 폴더로 나누기<span>미팅 · 상담 · 강의 · 감수성 · 기타</span></div>'+sw('byCat',R.byCat,'녹음은 분류별 폴더로 나누기')+'</div>'+
  '<div class="row2"><div class="tx">통화는 사람별 폴더로 나누기<span>예: Call/김○○/</span></div>'+sw('byPerson',R.byPerson,'통화는 사람별 폴더로 나누기')+'</div>'+
  '<div class="row2"><div class="tx">녹음과 텍스트 한 쌍으로 묶고 이름 맞추기<span>이름이 같은 파일은 항상 함께 이동</span></div>'+sw('pairRename',R.pairRename,'녹음과 텍스트 한 쌍으로 묶고 이름 맞추기')+'</div>'+
  '<div class="row2"><div class="tx">짝 없는 파일 따로 모으기<span>‘짝없음’ 폴더로 옮겨요 (분류와 상관없이)</span></div>'+sw('orphanFolder',R.orphanFolder,'짝 없는 파일 따로 모으기')+'</div></section>';
- var t='Recordings/\n├ Voice Recorder/\n'+(R.byCat?'│  ├ 감수성/\n│  ├ 미팅/\n│  ├ 상담/\n│  └ 기타/\n':'│  └ (분류 폴더 없이 그대로)\n')+'└ Call/\n'+(R.byPerson?'   ├ 김○○/\n   └ 이○○/':'   └ (사람 폴더 없이 그대로)');
+ var t='Recordings/\n├ Voice Recorder/\n'+(R.byCat?CATS.map(function(c,i){return '│  '+(i<CATS.length-1?'├':'└')+' '+c+'/\n';}).join(''):'│  └ (분류 폴더 없이 그대로)\n')+'└ Call/\n'+(R.byPerson?'   ├ 김○○/\n   └ 이○○/':'   └ (사람 폴더 없이 그대로)');
  h+='<section class="card"><h2>정리 후 모습</h2><div class="tree">'+esc(t)+'</div><p class="small" style="margin:8px 0 0">분류하지 않은 녹음은 지금 자리에 그대로 둬요</p></section>';
  return h;
 }
